@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bodrum Havalandirma</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#12303f">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  body { margin: 0; background: #e6eff2; color: #12303f; font-family: "Trebuchet MS", Roboto, "Segoe UI", Arial, sans-serif; }
+
+  /* ---- Ust bolum: pervane ve geri sayim ---- */
+  .hero { background: linear-gradient(160deg, #0f4458 0%, #12303f 55%, #1b2b52 100%); color: #e9f6f5; padding: 16px 18px 24px; border-radius: 0 0 30px 30px; text-align: center; }
+  .ust { display: flex; align-items: center; justify-content: space-between; text-align: left; }
+  h1 { font-size: 17px; margin: 0; font-weight: 700; }
+
+  .baglanti { display: flex; align-items: center; font-size: 13px; color: #b9d6d8; }
+  .nokta { width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; background: #8a9ba3; }
+  .baglanti.ok .nokta { background: #2fbf71; animation: nabiz 2s ease-out infinite; }
+  .baglanti.bad .nokta { background: #e0574d; }
+  .baglanti.bad { color: #f1b8b3; }
+  @keyframes nabiz {
+    0% { box-shadow: 0 0 0 0 rgba(47,191,113,0.6); }
+    100% { box-shadow: 0 0 0 9px rgba(47,191,113,0); }
+  }
+
+  .fanbox { position: relative; width: 190px; height: 190px; margin: 22px auto 10px; }
+  .isik { position: absolute; top: -34px; left: -34px; width: 258px; height: 258px; border-radius: 50%; background: radial-gradient(circle, rgba(127,214,208,0.38) 0%, rgba(127,214,208,0) 66%); opacity: 0; transition: opacity 1.4s; }
+  .fanbox.acik .isik { opacity: 1; }
+  .halka, .spin { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+  #fanDurum { font-size: 25px; font-weight: 700; }
+  #modEtiket { display: inline-block; margin-top: 8px; padding: 5px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; background: rgba(255,255,255,0.1); color: #b9d6d8; }
+  #modEtiket.pill-OFF { background: rgba(229,72,77,0.25); color: #ffb4b6; }
+  #modEtiket.pill-AUTO { background: rgba(242,165,22,0.24); color: #ffd37a; }
+  #modEtiket.pill-MANUAL_ON { background: rgba(47,191,113,0.24); color: #8ee8b9; }
+
+  .sayacKutu { max-width: 300px; margin: 20px auto 0; padding: 12px 16px 14px; border-radius: 18px; background: rgba(255,255,255,0.08); }
+  #sayacAciklama { font-size: 13px; color: #a9cfd0; min-height: 16px; }
+  #sayac { font-size: 42px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  #sayac.pasif { color: #52727f; }
+  .bar { height: 8px; margin-top: 10px; border-radius: 4px; background: rgba(255,255,255,0.14); overflow: hidden; }
+  #barDolgu { height: 100%; width: 0; background: #3fd0c9; transition: width 0.25s linear; }
+
+  /* ---- Kontroller ---- */
+  .kontrol { padding: 22px 18px 30px; }
+
+  .mod button { display: flex; align-items: center; width: 100%; margin-top: 10px; padding: 12px 14px; text-align: left; font-family: inherit; color: #12303f; background: #fff; border: 2px solid #ddd; border-radius: 16px; }
+  .mod button:first-child { margin-top: 0; }
+  .mod .ikon { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-right: 13px; flex-shrink: 0; }
+  .mod .ikon svg { width: 24px; height: 24px; }
+  .mod .metin { flex: 1; }
+  .mod .metin b { display: block; font-size: 18px; }
+  .mod .metin small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; opacity: 0.75; }
+  .mod .tik { width: 26px; height: 26px; border-radius: 50%; border: 2px solid currentColor; opacity: 0.3; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .mod .tik svg { width: 16px; height: 16px; display: none; }
+
+  #btnOFF { border-color: #f6c3c5; }
+  #btnOFF .ikon { background: #fdecec; color: #e5484d; }
+  #btnAUTO { border-color: #f6dca0; }
+  #btnAUTO .ikon { background: #fff4dc; color: #d98e00; }
+  #btnMANUAL_ON { border-color: #b6e5d0; }
+  #btnMANUAL_ON .ikon { background: #e3f6ee; color: #1fa971; }
+
+  .mod button.aktif .tik { opacity: 1; background: #fff; border-color: #fff; }
+  .mod button.aktif .tik svg { display: block; }
+  .mod button.aktif .ikon { background: rgba(255,255,255,0.28); color: inherit; }
+  #btnOFF.aktif { background: #e5484d; border-color: #e5484d; color: #fff; box-shadow: 0 6px 16px rgba(229,72,77,0.35); }
+  #btnOFF.aktif .tik svg { color: #e5484d; }
+  #btnAUTO.aktif { background: #f2a516; border-color: #f2a516; color: #12303f; box-shadow: 0 6px 16px rgba(242,165,22,0.4); }
+  #btnAUTO.aktif .tik svg { color: #d98e00; }
+  #btnMANUAL_ON.aktif { background: #1fa971; border-color: #1fa971; color: #fff; box-shadow: 0 6px 16px rgba(31,169,113,0.38); }
+  #btnMANUAL_ON.aktif .tik svg { color: #1fa971; }
+
+  #durum { font-size: 14px; font-weight: 700; min-height: 20px; margin: 12px 0 2px; text-align: center; }
+
+  .sure { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding: 12px 14px; background: #fff; border-radius: 14px; border-left: 6px solid #1fa971; }
+  .sure.bekleme { border-left-color: #f2a516; }
+  .sure .sureMetin b { display: block; font-size: 16px; }
+  .sure .sureMetin small { display: block; margin-top: 2px; font-size: 12px; color: #5d7b87; }
+  .sure .girdi { display: flex; align-items: center; }
+  .sure input { width: 84px; padding: 10px; font-size: 20px; font-weight: 700; text-align: center; color: #12303f; background: #eef5f7; border: 2px solid #c3d5db; border-radius: 10px; box-sizing: border-box; }
+  .sure .birim { margin-left: 8px; font-size: 15px; color: #4f6f7d; }
+
+  .kaydet { width: 100%; margin-top: 20px; padding: 16px; font-family: inherit; font-size: 17px; font-weight: 700; color: #fff; background: linear-gradient(90deg, #1d8fb5, #1fa971); border: none; border-radius: 14px; box-shadow: 0 6px 16px rgba(29,143,181,0.3); }
+  button:active { opacity: 0.75; }
+
+  /* ---- Sesli komut ---- */
+  .ses { margin-top: 22px; padding: 14px; background: #fff; border-radius: 16px; border: 2px solid #c3d5db; }
+  .ses.dinliyor { border-color: #1fa971; box-shadow: 0 6px 16px rgba(31,169,113,0.25); }
+  .ses b { display: block; font-size: 16px; }
+  .ses small { display: block; margin-top: 3px; font-size: 12px; color: #5d7b87; }
+  #sesBtn { width: 100%; margin-top: 12px; padding: 14px; font-family: inherit; font-size: 17px; font-weight: 700; color: #fff; background: #1d8fb5; border: none; border-radius: 12px; }
+  .ses.dinliyor #sesBtn { background: #e5484d; }
+  #sesDuyulan { margin-top: 10px; min-height: 18px; font-size: 14px; color: #12303f; }
+  #sesSonuc { margin-top: 4px; min-height: 18px; font-size: 14px; font-weight: 700; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .baglanti.ok .nokta { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="ust">
+    <h1>Bodrum havaland&#305;rma</h1>
+    <div class="baglanti wait" id="baglanti">
+      <span class="nokta"></span><span id="baglantiYazi">ESP32 bekleniyor</span>
+    </div>
+  </div>
+
+  <div class="fanbox" id="fanbox">
+    <div class="isik"></div>
+    <svg class="halka" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="100" cy="100" r="94" fill="none" stroke="#7fd6d0" stroke-opacity="0.4" stroke-width="3"/>
+    </svg>
+    <div class="spin" id="spin">
+      <svg viewBox="0 0 200 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+        <path fill="#7fd6d0" d="M100 98 C 62 86, 64 40, 104 16 C 128 44, 126 80, 100 98 Z"/>
+        <path fill="#7fd6d0" transform="rotate(120 100 100)" d="M100 98 C 62 86, 64 40, 104 16 C 128 44, 126 80, 100 98 Z"/>
+        <path fill="#7fd6d0" transform="rotate(240 100 100)" d="M100 98 C 62 86, 64 40, 104 16 C 128 44, 126 80, 100 98 Z"/>
+        <circle cx="100" cy="100" r="13" fill="#12303f" stroke="#7fd6d0" stroke-width="4"/>
+      </svg>
+    </div>
+  </div>
+
+  <div id="fanDurum">Y&uuml;kleniyor</div>
+  <div id="modEtiket"></div>
+
+  <div class="sayacKutu">
+    <div id="sayacAciklama"></div>
+    <div id="sayac" class="pasif">--:--</div>
+    <div class="bar"><div id="barDolgu"></div></div>
+  </div>
+</div>
+
+<div class="kontrol">
+  <div class="mod">
+    <button id="btnOFF" onclick="modGonder('OFF')">
+      <span class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M6.3 6.6a8 8 0 1 0 11.4 0"/></svg></span>
+      <span class="metin"><b>Fan&#305; kapat</b><small>Fan kapal&#305; kal&#305;r</small></span>
+      <span class="tik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    </button>
+    <button id="btnAUTO" onclick="modGonder('AUTO')">
+      <span class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+      <span class="metin"><b>S&uuml;reli &ccedil;al&#305;&#351;t&#305;r</b><small>&Ccedil;al&#305;&#351;ma ve bekleme s&uuml;releriyle</small></span>
+      <span class="tik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    </button>
+    <button id="btnMANUAL_ON" onclick="modGonder('MANUAL_ON')">
+      <span class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h10a3 3 0 1 0-3-3"/><path d="M3 15h14a3 3 0 1 1-3 3"/></svg></span>
+      <span class="metin"><b>Fan&#305; a&ccedil;</b><small>Fan s&uuml;rekli &ccedil;al&#305;&#351;&#305;r</small></span>
+      <span class="tik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    </button>
+  </div>
+  <div id="durum"></div>
+
+  <div class="sure">
+    <div class="sureMetin"><b>&Ccedil;al&#305;&#351;ma s&uuml;resi</b><small>Fan bu kadar &ccedil;al&#305;&#351;&#305;r</small></div>
+    <div class="girdi"><input type="number" id="calismaDk" min="1"><span class="birim">dk</span></div>
+  </div>
+  <div class="sure bekleme">
+    <div class="sureMetin"><b>Bekleme s&uuml;resi</b><small>Fan bu kadar bekler</small></div>
+    <div class="girdi"><input type="number" id="beklemeDk" min="1"><span class="birim">dk</span></div>
+  </div>
+
+  <button class="kaydet" onclick="sureKaydet()">S&uuml;releri kaydet</button>
+
+  <div class="ses" id="sesKutu">
+    <b>Sesli komut</b>
+    <small>&ldquo;Fan&#305; a&ccedil;&rdquo;, &ldquo;fan&#305; kapat&rdquo;, &ldquo;fan otomatik&rdquo; de</small>
+    <button id="sesBtn" onclick="sesDegistir()">Dinlemeyi ba&#351;lat</button>
+    <label style="display:block;margin-top:10px;font-size:13px;color:#12303f;"><input type="checkbox" id="sesSerbest"> &ldquo;Fan&rdquo; demesem de &ldquo;a&ccedil;&rdquo;, &ldquo;kapat&rdquo;, &ldquo;otomatik&rdquo; yeter (yanl&#305;&#351;l&#305;kla tetiklenebilir)</label>
+    <div id="sesDuyulan"></div>
+    <div id="sesSonuc"></div>
+  </div>
+</div>
+
+<script>
+var url = "https://fan-kontrol-4b89a-default-rtdb.firebaseio.com/.json";
+var ilkYukleme = true;
+var acilisZamani = Date.now();
+
+var hata = "";            // "", "internet" veya "sunucu"
+var hataSayac = 0;        // art arda basarisiz okuma sayisi
+var getOluyor = false;    // ayni anda tek okuma
+var sonNabiz = null;      // ESP32'nin son gonderdigi nabiz degeri
+var bazKalanSn = 0;       // ESP32'nin son bildirdigi kalan saniye
+var bazZaman = 0;         // Bu degeri aldigimiz an (ms)
+var sonNabizZamani = 0;   // Nabiz en son ne zaman degisti (ms)
+var guncelFaz = "YOK";
+var guncelMod = "";
+var modKilidi = 0;        // butona basinca sunucudan gelen eski modu bu zamana kadar yok say
+var fanAcik = false;
+var veriVar = false;
+var sureCalisma = 0;      // Firebase'deki calisma suresi (dk)
+var sureBekleme = 0;      // Firebase'deki bekleme suresi (dk)
+var mesajZamanlayici = null;
+
+function el(id) { return document.getElementById(id); }
+function iki(n) { return (n < 10 ? "0" : "") + n; }
+function sureMetni(ms) { return (ms / 1000).toFixed(1).replace(".", ",") + " sn"; }
+
+/* ---- Pervane: yavas hizlanir, yavas durur ---- */
+var MAKS_HIZ = 300;       // derece/sn
+if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) MAKS_HIZ = 90;
+var aci = 0;
+var hiz = 0;
+var hedefHiz = 0;
+var sonKare = 0;
+var kareiste = window.requestAnimationFrame || function (f) { return setTimeout(function () { f(Date.now()); }, 33); };
+
+function pervaneKare(t) {
+  if (!sonKare) sonKare = t;
+  var dt = (t - sonKare) / 1000;
+  if (dt > 0.1) dt = 0.1;
+  if (dt < 0) dt = 0;
+  sonKare = t;
+
+  var k = (hedefHiz > hiz) ? 2.0 : 1.3;   // hizlanma ve yavaslama katsayisi
+  hiz += (hedefHiz - hiz) * Math.min(1, k * dt);
+  if (hedefHiz === 0 && hiz < 2) hiz = 0;
+
+  if (hiz > 0) {
+    aci = (aci + hiz * dt) % 360;
+    el('spin').style.transform = "rotate(" + aci.toFixed(1) + "deg)";
+  }
+  kareiste(pervaneKare);
+}
+
+function modAdi(m) {
+  if (m === "OFF") return "Fan\u0131 kapat";
+  if (m === "AUTO") return "S\u00fcreli \u00e7al\u0131\u015ft\u0131r";
+  if (m === "MANUAL_ON") return "Fan\u0131 a\u00e7";
+  return "";
+}
+
+function durumYaz(mesaj, renk) {
+  var d = el('durum');
+  d.innerText = mesaj;
+  d.style.color = renk;
+  if (mesajZamanlayici) clearTimeout(mesajZamanlayici);
+  if (renk !== "gray") {
+    mesajZamanlayici = setTimeout(function () { d.innerText = ""; }, 5000);
+  }
+}
+
+function modCiz() {
+  var liste = ["OFF", "AUTO", "MANUAL_ON"];
+  for (var i = 0; i < liste.length; i++) {
+    el("btn" + liste[i]).className = (guncelMod === liste[i]) ? "aktif" : "";
+  }
+  var etiket = el("modEtiket");
+  if (guncelMod === "OFF") { etiket.innerText = "Fan kapal\u0131"; etiket.className = "pill-OFF"; }
+  else if (guncelMod === "AUTO") { etiket.innerText = "S\u00fcreli \u00e7al\u0131\u015fma"; etiket.className = "pill-AUTO"; }
+  else if (guncelMod === "MANUAL_ON") { etiket.innerText = "Fan s\u00fcrekli a\u00e7\u0131k"; etiket.className = "pill-MANUAL_ON"; }
+  else { etiket.innerText = ""; etiket.className = ""; }
+}
+
+function firebaseYaz(veri, basariMesaji, basarida, hatada) {
+  var t0 = Date.now();
+  durumYaz("G\u00f6nderiliyor...", "gray");
+  var xhr = new XMLHttpRequest();
+  xhr.open("PATCH", url, true);
+  xhr.timeout = 10000;
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.onload = function () {
+    if (xhr.status >= 200 && xhr.status < 300) {
+      durumYaz(basariMesaji + " (" + sureMetni(Date.now() - t0) + ")", "#1f8f55");
+      if (basarida) basarida();
+      verileriCek();
+    } else {
+      durumYaz("Hata: sunucu cevab\u0131 " + xhr.status, "#d6483f");
+      if (hatada) hatada();
+    }
+  };
+  xhr.onerror = function () {
+    durumYaz("Hata: telefon sunucuya ula\u015famad\u0131 (internet?)", "#d6483f");
+    if (hatada) hatada();
+  };
+  xhr.ontimeout = function () {
+    durumYaz("Hata: zaman a\u015f\u0131m\u0131, ba\u011flant\u0131 \u00e7ok yava\u015f", "#d6483f");
+    if (hatada) hatada();
+  };
+  xhr.send(JSON.stringify(veri));
+}
+
+function modGonder(yeniMod) {
+  var onceki = guncelMod;
+  guncelMod = yeniMod;      // butonu hemen g\u00f6ster
+  modCiz();
+  modKilidi = Date.now() + 60000;
+  firebaseYaz({ mod: yeniMod }, "Komut g\u00f6nderildi",
+    function () { modKilidi = Date.now() + 2500; },
+    function () { guncelMod = onceki; modKilidi = 0; modCiz(); });
+}
+
+function sureKaydet() {
+  var c = Number(el('calismaDk').value);
+  var b = Number(el('beklemeDk').value);
+  if (!(c > 0) || !(b > 0)) {
+    durumYaz("S\u00fcreler en az 1 dk olmal\u0131", "#d6483f");
+    return;
+  }
+  firebaseYaz({ calismaDk: c, beklemeDk: b }, "S\u00fcreler kaydedildi", null, null);
+}
+
+function okumaBasarisiz() {
+  hataSayac++;
+  if (hataSayac >= 3) hata = "internet";
+  getOluyor = false;
+}
+
+function verileriCek() {
+  if (getOluyor) return;
+  getOluyor = true;
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", url, true);
+  xhr.timeout = 6000;
+  xhr.onload = function () {
+    getOluyor = false;
+    if (xhr.status == 200) {
+      hata = "";
+      hataSayac = 0;
+      try {
+        var data = JSON.parse(xhr.responseText);
+        if (data) {
+          if (data.mod && Date.now() > modKilidi) {
+            guncelMod = data.mod;
+            modCiz();
+          }
+          if (data.sistemAcik !== undefined) {
+            fanAcik = !!data.sistemAcik;
+            veriVar = true;
+          }
+          if (data.calismaDk) sureCalisma = Number(data.calismaDk);
+          if (data.beklemeDk) sureBekleme = Number(data.beklemeDk);
+          if (ilkYukleme) {
+            if (data.calismaDk) el('calismaDk').value = data.calismaDk;
+            if (data.beklemeDk) el('beklemeDk').value = data.beklemeDk;
+            ilkYukleme = false;
+          }
+          if (data.faz) guncelFaz = data.faz;
+
+          // ESP32 yeni veri yazdiysa (nabiz degistiyse) sayaci senkronla
+          if (data.nabiz !== undefined && data.nabiz !== sonNabiz) {
+            var ilkOkuma = (sonNabiz === null);
+            sonNabiz = data.nabiz;
+            // Acilistaki ilk deger eski olabilir, canli sayilmaz
+            if (!ilkOkuma) sonNabizZamani = Date.now();
+            if (data.kalanSn !== undefined) {
+              bazKalanSn = Number(data.kalanSn);
+              bazZaman = Date.now();
+            }
+          }
+        }
+      } catch (e) {}
+    } else {
+      hataSayac++;
+      if (hataSayac >= 3) hata = "sunucu";
+    }
+  };
+  xhr.onerror = okumaBasarisiz;
+  xhr.ontimeout = okumaBasarisiz;
+  xhr.send();
+}
+
+function baglantiDurumu() {
+  if (hata === "internet") return { sinif: "bad", yazi: "Telefon: internet yok" };
+  if (hata === "sunucu") return { sinif: "bad", yazi: "Sunucu hatas\u0131" };
+  var ref = sonNabizZamani > 0 ? sonNabizZamani : acilisZamani;
+  if (Date.now() - ref > 15000) return { sinif: "bad", yazi: "ESP32 yan\u0131t vermiyor" };
+  if (sonNabizZamani === 0) return { sinif: "wait", yazi: "ESP32 bekleniyor" };
+  return { sinif: "ok", yazi: "ESP32 ba\u011fl\u0131" };
+}
+
+function zamanYaz(kalan) {
+  var s = Math.floor(kalan / 3600);
+  var d = Math.floor((kalan % 3600) / 60);
+  var sn = kalan % 60;
+  return (s > 0 ? s + ":" + iki(d) : iki(d)) + ":" + iki(sn);
+}
+
+function ciz() {
+  var b = baglantiDurumu();
+  el('baglanti').className = "baglanti " + b.sinif;
+  el('baglantiYazi').innerText = b.yazi;
+
+  var bilinmiyor = (b.sinif === "bad");
+
+  // Pervane: sadece fan acik ve veri guvenilirse doner (hiz yumusak degisir)
+  var donsun = fanAcik && !bilinmiyor;
+  hedefHiz = donsun ? MAKS_HIZ : 0;
+  el('fanbox').className = donsun ? "fanbox acik" : "fanbox";
+
+  var fanYazi = "Y\u00fckleniyor";
+  if (bilinmiyor) fanYazi = "Durum bilinmiyor";
+  else if (veriVar) fanYazi = fanAcik ? "\u00c7al\u0131\u015f\u0131yor" : "Duruyor";
+  el('fanDurum').innerText = fanYazi;
+
+  var sayacEl = el('sayac');
+  var aciklamaEl = el('sayacAciklama');
+  var dolgu = el('barDolgu');
+
+  if (bilinmiyor) {
+    sayacEl.innerText = "--:--";
+    sayacEl.className = "pasif";
+    aciklamaEl.innerText = "Veri g\u00fcncellenmiyor";
+    dolgu.style.width = "0%";
+    return;
+  }
+  if (guncelMod !== "AUTO" || guncelFaz === "YOK") {
+    sayacEl.innerText = "--:--";
+    sayacEl.className = "pasif";
+    aciklamaEl.innerText = "Geri say\u0131m s\u00fcreli \u00e7al\u0131\u015fmada ba\u015flar";
+    dolgu.style.width = "0%";
+    return;
+  }
+
+  var gecen = (Date.now() - bazZaman) / 1000;
+  var kalan = Math.max(0, Math.floor(bazKalanSn - gecen));
+  sayacEl.innerText = zamanYaz(kalan);
+  sayacEl.className = "";
+
+  var calisiyor = (guncelFaz === "CALISMA");
+  aciklamaEl.innerText = calisiyor ? "Fan kapanmas\u0131na kalan" : "Fan a\u00e7\u0131lmas\u0131na kalan";
+
+  // Ilerleme cubugu: fazin ne kadarinin gectigi
+  var toplam = (calisiyor ? sureCalisma : sureBekleme) * 60;
+  var oran = 0;
+  if (toplam > 0) oran = 1 - (kalan / toplam);
+  if (oran < 0) oran = 0;
+  if (oran > 1) oran = 1;
+  dolgu.style.width = Math.round(oran * 100) + "%";
+  dolgu.style.background = calisiyor ? "#3fd0c9" : "#f2b441";
+}
+
+/* ---- Sesli komut: surekli dinler, "fan" + aç/kapat/otomatik arar ---- */
+var sesTanima = null;
+var sesIstek = false;       // kullanici dinlemeyi istiyor mu
+var sesSonKomut = 0;        // ayni komutu arka arkaya gondermemek icin
+var ekranKilidi = null;
+var SesSinifi = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function sadeMetin(t) {
+  t = String(t).toLocaleLowerCase("tr");
+  return t.replace(/\u0131/g, "i").replace(/\u015f/g, "s").replace(/\u00e7/g, "c")
+          .replace(/\u011f/g, "g").replace(/\u00f6/g, "o").replace(/\u00fc/g, "u");
+}
+
+// Iki kelime arasindaki fark (kac harf degisir)
+function uzaklik(a, b) {
+  var d = [], i, j;
+  for (i = 0; i <= a.length; i++) { d[i] = [i]; }
+  for (j = 1; j <= b.length; j++) { d[0][j] = j; }
+  for (i = 1; i <= a.length; i++) {
+    for (j = 1; j <= b.length; j++) {
+      var m = (a.charAt(i - 1) === b.charAt(j - 1)) ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + m);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+// Kelime listedekilerden birine benziyor mu? (kisa kelimelerde sadece listedekiler, uzunlarda 1-2 harf hata)
+function benzer(kelime, liste) {
+  for (var i = 0; i < liste.length; i++) {
+    var h = liste[i];
+    if (kelime === h) return true;
+    if (h.length >= 4 && Math.abs(kelime.length - h.length) <= 2) {
+      var izin = (h.length >= 7) ? 2 : 1;
+      if (uzaklik(kelime, h) <= izin) return true;
+    }
+  }
+  return false;
+}
+
+// Tanima motoru sik yanlis duyuyor: "fani" yerine van, pan, fen... diye yaziyor
+var FAN_KELIME = ["fan", "fani", "fanin", "fana", "fanni", "van", "vani", "fen", "feni", "pan", "pani", "fam", "fun", "fan", "havalandirma", "havalandirmayi"];
+var KAPAT_KELIME = ["kapat", "kapa", "kapad", "kapak", "kapatin", "durdur", "sondur", "kapatsana", "kabat", "kapati"];
+var AUTO_KELIME = ["otomatik", "otomotik", "otomat", "otomatige", "sureli", "otomatiga", "otomatiks"];
+var AC_KELIME = ["ac", "hac", "ach", "as", "aci", "acik", "calistir", "baslat", "ak", "acin", "acsana"];
+
+function listeVar(kelimeler, liste) {
+  for (var i = 0; i < kelimeler.length; i++) if (benzer(kelimeler[i], liste)) return true;
+  return false;
+}
+
+// Cumleden komut cikarir: "OFF", "AUTO", "MANUAL_ON" veya "" (anlasilmadi)
+function komutBul(metin) {
+  var t = sadeMetin(metin);
+  if (/\?/.test(t)) return "";
+  var k = t.replace(/[^a-z0-9 ]/g, " ").split(/\s+/);
+  var temiz = [];
+  for (var i = 0; i < k.length; i++) if (k[i]) temiz.push(k[i]);
+  k = temiz;
+  for (var q = 0; q < k.length; q++) if (k[q] === "mi" || k[q] === "mu" || k[q] === "miyim" || k[q] === "misin") return "";  // soru, komut degil
+
+  var fanVar = listeVar(k, FAN_KELIME);
+  var serbest = el('sesSerbest') && el('sesSerbest').checked;   // "fan" demesem de olsun
+  if (!fanVar && !serbest) return "";
+
+  if (listeVar(k, KAPAT_KELIME)) return "OFF";
+  if (listeVar(k, AUTO_KELIME)) return "AUTO";
+  if (listeVar(k, AC_KELIME)) return "MANUAL_ON";
+  return "";
+}
+
+function bipSesi() {
+  try {
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return;
+    var c = new C();
+    var o = c.createOscillator();
+    var g = c.createGain();
+    o.frequency.value = 880;
+    g.gain.value = 0.15;
+    o.connect(g); g.connect(c.destination);
+    o.start();
+    setTimeout(function () { o.stop(); c.close(); }, 140);
+  } catch (x) {}
+  try { if (navigator.vibrate) navigator.vibrate(80); } catch (x) {}
+}
+
+function sesYaz(duyulan, sonuc, renk) {
+  if (duyulan !== null) el('sesDuyulan').innerText = duyulan;
+  if (sonuc !== null) { el('sesSonuc').innerText = sonuc; el('sesSonuc').style.color = renk || "#12303f"; }
+}
+
+function sesBaslat() {
+  if (!SesSinifi) {
+    sesYaz("", "Bu uygulama ses tan\u0131may\u0131 desteklemiyor", "#d6483f");
+    return;
+  }
+  sesTanima = new SesSinifi();
+  sesTanima.lang = "tr-TR";
+  sesTanima.continuous = true;
+  sesTanima.interimResults = true;
+  sesTanima.maxAlternatives = 5;
+
+  sesTanima.onresult = function (e) {
+    for (var i = e.resultIndex; i < e.results.length; i++) {
+      var alt = [];
+      for (var j = 0; j < e.results[i].length; j++) alt.push(e.results[i][j].transcript);
+      sesYaz("Duyulan: " + alt[0] + (alt.length > 1 ? "  (" + alt.slice(1).join(" | ") + ")" : ""), null);
+      var komut = "";
+      for (var m = 0; m < alt.length && !komut; m++) komut = komutBul(alt[m]);
+      if (!komut) {
+        if (e.results[i].isFinal) sesYaz(null, "Komut anla\u015f\u0131lmad\u0131", "#8a9ba3");
+        continue;
+      }
+      if (Date.now() - sesSonKomut < 3000) continue;
+      sesSonKomut = Date.now();
+      bipSesi();
+      sesYaz(null, "Komut: " + modAdi(komut), "#1f8f55");
+      modGonder(komut);
+    }
+  };
+  sesTanima.onerror = function (e) {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      sesIstek = false;
+      sesYaz("", "Mikrofon izni verilmedi", "#d6483f");
+      sesCiz();
+    } else if (e.error !== "no-speech" && e.error !== "aborted") {
+      sesYaz(null, "Ses hatas\u0131: " + e.error, "#d6483f");
+    }
+  };
+  sesTanima.onend = function () {
+    // Tarayici dinlemeyi kendi kapatir; istekliysek tekrar baslat
+    if (sesIstek) setTimeout(function () { try { sesTanima.start(); } catch (x) {} }, 400);
+  };
+  try { sesTanima.start(); } catch (x) {}
+}
+
+function ekranAcikTut() {
+  try {
+    if (navigator.wakeLock && navigator.wakeLock.request) {
+      navigator.wakeLock.request("screen").then(function (k) { ekranKilidi = k; }, function () {});
+    }
+  } catch (x) {}
+}
+
+function sesCiz() {
+  el('sesKutu').className = sesIstek ? "ses dinliyor" : "ses";
+  el('sesBtn').innerText = sesIstek ? "Dinlemeyi durdur" : "Dinlemeyi ba\u015flat";
+}
+
+function sesDegistir() {
+  sesIstek = !sesIstek;
+  if (sesIstek) {
+    sesYaz("Dinliyorum...", "", "");
+    ekranAcikTut();
+    sesBaslat();
+  } else {
+    try { if (sesTanima) sesTanima.stop(); } catch (x) {}
+    try { if (ekranKilidi) ekranKilidi.release(); } catch (x) {}
+    sesYaz("", "", "");
+  }
+  sesCiz();
+}
+
+if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js"); } catch (x) {} }
+setInterval(verileriCek, 1000);
+setInterval(ciz, 250);
+modCiz();
+ciz();
+verileriCek();
+kareiste(pervaneKare);
+</script>
+
+</body>
+</html>
